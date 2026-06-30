@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FilmInfo — Movie Critic Bot</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;1,400&display=swap');
+
+        :root {
+            --cinema-black: #080205;
+            --cinema-red: #e50914;
+            --cinema-gold: #ffb800;
+            --neon-glow: 0 0 15px rgba(229, 9, 20, 0.6);
+            --gold-glow: 0 0 15px rgba(255, 184, 0, 0.4);
+            --glass-card: rgba(18, 10, 14, 0.85);
+            --glass-border: rgba(229, 9, 20, 0.15);
+            --text-light: #f5f5f7;
+            --text-dark: #8e8e93;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background: radial-gradient(circle at center, #1f0b12 0%, #080205 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        /* Movie Theatre Curtains/Spotlight Atmosphere */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 250px;
+            background: linear-gradient(180deg, rgba(229, 9, 20, 0.08) 0%, rgba(0, 0, 0, 0) 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 720px;
+            z-index: 10;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 45px;
+            animation: fadeInDown 0.8s ease-out;
+        }
+
+        .logo-container {
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .logo-marquee {
+            border: 3px double var(--cinema-gold);
+            padding: 8px 30px;
+            background: #000;
+            box-shadow: var(--gold-glow), inset 0 0 10px rgba(255, 184, 0, 0.2);
+            border-radius: 4px;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        .logo-marquee::before, .logo-marquee::after {
+            content: '• • • •';
+            color: var(--cinema-gold);
+            font-size: 0.6rem;
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            left: 0;
+            letter-spacing: 4px;
+        }
+        .logo-marquee::before { top: 2px; }
+        .logo-marquee::after { bottom: 2px; }
+
+        h1 {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.8rem;
+            font-weight: 900;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(225, 225, 225, 0.3), 0 0 20px var(--cinema-red);
+        }
+
+        .tagline {
+            font-size: 0.85rem;
+            color: var(--cinema-gold);
+            font-weight: 600;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            margin-top: 5px;
+        }
+
+        /* Search Form */
+        .search-box {
+            background: var(--glass-card);
+            border: 1px solid var(--glass-border);
+            padding: 18px;
+            border-radius: 16px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6), var(--neon-glow);
+            display: flex;
+            gap: 12px;
+            margin-bottom: 35px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .search-box:focus-within {
+            border-color: var(--cinema-red);
+            box-shadow: 0 15px 35px rgba(229, 9, 20, 0.15), 0 0 25px rgba(229, 9, 20, 0.4);
+        }
+
+        .search-input {
+            flex: 1;
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            padding: 16px 22px;
+            border-radius: 10px;
+            color: var(--text-light);
+            font-family: inherit;
+            font-size: 1.15rem;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        .search-input::placeholder {
+            color: #5a5a62;
+        }
+
+        .search-btn {
+            background: var(--cinema-red);
+            color: white;
+            border: none;
+            padding: 0 32px;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 1.05rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(229, 9, 20, 0.4);
+        }
+
+        .search-btn:hover {
+            background: #ff1f2a;
+            box-shadow: 0 0 20px rgba(229, 9, 20, 0.7);
+            transform: scale(1.02);
+        }
+
+        /* Movie Theatre Loading Block */
+        .loader-container {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin: 30px auto;
+            text-align: center;
+            animation: fadeIn 0.4s ease-out;
+        }
+
+        .loader-gif {
+            width: 140px;
+            height: 140px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 10px rgba(229, 9, 20, 0.5)) hue-rotate(340deg);
+            margin-bottom: 20px;
+        }
+
+        .loader-text {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: var(--cinema-gold);
+            text-shadow: 0 0 10px rgba(255, 184, 0, 0.4);
+            letter-spacing: 1px;
+            animation: textPulse 1.5s infinite ease-in-out;
+        }
+
+        /* Movie Selection Options Layout */
+        .selection-card {
+            background: var(--glass-card);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.5);
+            margin-bottom: 30px;
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .selection-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--text-light);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            padding-bottom: 12px;
+        }
+
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .movie-option-item {
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 12px;
+            padding: 18px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-decoration: none;
+            color: var(--text-light);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .movie-option-item:hover {
+            background: rgba(229, 9, 20, 0.08);
+            border-color: var(--cinema-red);
+            box-shadow: var(--neon-glow);
+            transform: translateX(5px);
+        }
+
+        .option-details {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .option-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .option-meta {
+            font-size: 0.9rem;
+            color: var(--text-dark);
+        }
+
+        .select-arrow {
+            color: var(--cinema-red);
+            font-size: 1.5rem;
+            transition: transform 0.2s ease;
+        }
+
+        .movie-option-item:hover .select-arrow {
+            transform: translateX(3px);
+        }
+
+        /* Critic Review Card Layout */
+        .review-card {
+            background: var(--glass-card);
+            border: 2px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 40px;
+            box-shadow: 0 25px 55px rgba(0, 0, 0, 0.7), var(--neon-glow);
+            animation: fadeInUp 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Movie Poster/Cinema Glow backdrop */
+        .review-card::after {
+            content: '';
+            position: absolute;
+            right: -100px;
+            bottom: -100px;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(229, 9, 20, 0.12) 0%, rgba(0, 0, 0, 0) 70%);
+            pointer-events: none;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 24px;
+            margin-bottom: 30px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            padding-bottom: 24px;
+        }
+
+        .movie-info {
+            flex: 1;
+        }
+
+        .movie-title {
+            font-family: 'Outfit', sans-serif;
+            font-size: 2.3rem;
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -0.5px;
+            color: #fff;
+            margin-bottom: 6px;
+        }
+
+        .movie-year {
+            color: var(--cinema-gold);
+            font-weight: 500;
+            font-size: 1.2rem;
+            letter-spacing: 1px;
+        }
+
+        .meta-badges {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 14px;
+        }
+
+        .badge {
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-genre {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: #e2e8f0;
+        }
+
+        .badge-director {
+            background: rgba(229, 9, 20, 0.15);
+            border: 1px solid rgba(229, 9, 20, 0.3);
+            color: #ff878d;
+        }
+
+        /* Cinematic Rating Box */
+        .rating-box {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            min-width: 90px;
+        }
+
+        .rating-ring {
+            width: 82px;
+            height: 82px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            position: relative;
+            background: #000;
+            border: 3px solid var(--cinema-red);
+            box-shadow: var(--neon-glow);
+        }
+
+        .rating-val {
+            font-size: 1.6rem;
+            line-height: 1;
+            color: #fff;
+        }
+
+        .rating-max {
+            font-size: 0.75rem;
+            color: var(--text-dark);
+            font-weight: 400;
+        }
+
+        .verdict-tag {
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-top: 10px;
+            color: var(--cinema-gold);
+            text-shadow: 0 0 8px rgba(255, 184, 0, 0.3);
+        }
+
+        /* Movie Theatre Review Summary Block */
+        .critic-quote-section {
+            margin-top: 15px;
+        }
+
+        .critic-quote-header {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--cinema-gold);
+            margin-bottom: 12px;
+            font-weight: 600;
+        }
+
+        .critic-quote {
+            font-family: 'Playfair Display', serif;
+            position: relative;
+            padding: 10px 0;
+            font-size: 1.3rem;
+            line-height: 1.7;
+            font-style: italic;
+            color: #f1f1f3;
+        }
+
+        /* Vintage Ticket / Error Style */
+        .error-card {
+            background: var(--glass-card);
+            border: 1px dashed var(--cinema-red);
+            border-radius: 18px;
+            padding: 35px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            animation: fadeInUp 0.6s ease-out;
+        }
+
+        .error-icon {
+            font-size: 3rem;
+            margin-bottom: 16px;
+            color: var(--cinema-red);
+            filter: drop-shadow(var(--neon-glow));
+        }
+
+        .error-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .error-desc {
+            color: var(--text-dark);
+        }
+
+        /* Animations */
+        @keyframes fadeInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-25px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes textPulse {
+            0%, 100% {
+                opacity: 0.8;
+                transform: scale(1);
+            }
+            50% {
+                opacity: 1;
+                transform: scale(1.03);
+            }
+        }
+
+        /* Responsive Layouts */
+        @media (max-width: 600px) {
+            body {
+                padding: 20px 10px;
+            }
+            h1 {
+                font-size: 2.2rem;
+            }
+            .search-box {
+                flex-direction: column;
+                padding: 12px;
+            }
+            .search-btn {
+                padding: 14px;
+                width: 100%;
+            }
+            .card-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 15px;
+            }
+            .rating-box {
+                align-self: flex-start;
+            }
+            .movie-title {
+                font-size: 1.9rem;
+            }
+            .review-card {
+                padding: 25px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo-container">
+                <div class="logo-marquee">
+                    <h1>FilmInfo</h1>
+                </div>
+            </div>
+            <p class="tagline">Cinematic Critic Agent</p>
+        </header>
+
+        <form class="search-box" method="get" action="/">
+            <input type="text" name="title" class="search-input" placeholder="Enter a movie title (e.g., Frozen, Interstellarr)..." value="{{ q }}" required autocomplete="off">
+            <button type="submit" class="search-btn">Showtime</button>
+        </form>
+
+        <!-- Loading Interface (Triggers on form submission / list click) -->
+        <div id="loader" class="loader-container">
+            <img src="https://i.gifer.com/ZZ5H.gif" alt="Loading..." class="loader-gif">
+            <div class="loader-text">Hold on, looking for your movie...</div>
+        </div>
+
+        {% if searched %}
+            <!-- Case 1: Options/Suggestions list (Multiple Movies) -->
+            {% if matches and not selected_movie %}
+                <div class="selection-card">
+                    <h2 class="selection-title">Multiple matches found. Which movie details would you like?</h2>
+                    <div class="options-list">
+                        {% for item in matches %}
+                            <a href="/?title={{ item.title|urlencode }}&year={{ item.year }}&genre={{ item.genre|urlencode }}&director={{ item.director|urlencode }}&selected=true" class="movie-option-item">
+                                <div class="option-details">
+                                    <span class="option-title">{{ item.title }} ({{ item.year }})</span>
+                                    <span class="option-meta">{{ item.genre }} • Directed by {{ item.director }}</span>
+                                </div>
+                                <span class="select-arrow">➜</span>
+                            </a>
+                        {% endfor %}
+                    </div>
+                </div>
+
+            <!-- Case 2: Selected Movie Review Screen -->
+            {% elif selected_movie %}
+                <div class="review-card">
+                    <div class="card-header">
+                        <div class="movie-info">
+                            <h2 class="movie-title">{{ selected_movie.title }}</h2>
+                            <span class="movie-year">RELEASED: {{ selected_movie.year }}</span>
+                            <div class="meta-badges">
+                                <span class="badge badge-genre">{{ selected_movie.genre }}</span>
+                                <span class="badge badge-director">Directed by {{ selected_movie.director }}</span>
+                            </div>
+                        </div>
+
+                        <div class="rating-box">
+                            <div class="rating-ring">
+                                <span class="rating-val">{{ "%.1f"|format(review.rating) }}</span>
+                                <span class="rating-max">/10</span>
+                            </div>
+                            <span class="verdict-tag">{{ review.verdict }}</span>
+                        </div>
+                    </div>
+
+                    <div class="critic-quote-section">
+                        <h3 class="critic-quote-header">Critic Summary</h3>
+                        <div class="critic-quote">
+                            “{{ review.summary }}”
+                        </div>
+                    </div>
+                </div>
+
+            <!-- Case 3: Not Found Error -->
+            {% else %}
+                <div class="error-card">
+                    <div class="error-icon">🎟️</div>
+                    <h2 class="error-title">No Movies Found</h2>
+                    <p class="error-desc">We couldn't find any films matching "<strong>{{ q }}</strong>". Please try check the spelling or enter another title.</p>
+                </div>
+            {% endif %}
+        {% endif %}
+    </div>
+
+    <script>
+        // Trigger loading screen when form is submitted or specific choices are clicked
+        const searchBox = document.querySelector('.search-box');
+        const loader = document.getElementById('loader');
+
+        function showLoading() {
+            // Hide any loaded cards immediately
+            const cards = document.querySelectorAll('.review-card, .selection-card, .error-card');
+            cards.forEach(card => card.style.display = 'none');
+            
+            // Show loader
+            loader.style.display = 'flex';
+        }
+
+        if (searchBox) {
+            searchBox.addEventListener('submit', showLoading);
+        }
+
+        // Attach loading listener to option clicks and suggestion redirects
+        document.querySelectorAll('.movie-option-item').forEach(link => {
+            link.addEventListener('click', showLoading);
+        });
+    </script>
+</body>
+</html>
